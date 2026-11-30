@@ -32,4 +32,3 @@ Each app is also built with a planted bug (the order total counts only the first
 | Maestro | S3 | **caught it** |
 
 **Setup** is installing the framework and its browser, driver or CLI on a fresh runner. Building the app and starting the API are shared by every framework on a platform, so they aren't counted. **Test code** counts non-blank, non-comment lines in each suite's tests, helpers and config.
-
