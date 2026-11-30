@@ -110,7 +110,7 @@ def build(results: Path, root: Path = ROOT) -> str:
         "Measured in GitHub Actions on `ubuntu-latest` (4 cores). Each framework installs from scratch, then runs "
         "the whole [test plan](plan/test-plan.md) several times, reseeding the database before each run. "
         "Mobile suites run on an Android 14 emulator (API 34, x86_64, 4 cores, 4 GB).",
-        *([f"", f"Source: {source}"] if source else []),
+        *(["", f"Source: {source}"] if source else []),
         "",
         "| Framework | Platform | Setup | Run (median) | Slowest run | Pass rate | All-green runs | Setup + one run | Test code (lines) |",
         "|---|---|---|---|---|---|---|---|---|",
