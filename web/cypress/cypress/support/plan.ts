@@ -37,10 +37,17 @@ export function rivalBuys(seatId: number) {
     .should("eq", 201);
 }
 
-export function signIn(key: string) {
+// booking-web signs people in by email and password; test tools use the API
+// key form behind "Use an API key instead".
+export function openKeyForm() {
   cy.visit("/signin");
+  cy.findByText("Use an API key instead (for testers)").click();
+}
+
+export function signIn(key: string) {
+  openKeyForm();
   cy.findByLabelText("API key").type(key);
-  cy.findByRole("button", { name: "Sign in" }).click();
+  cy.findByRole("button", { name: "Sign in with the key" }).click();
   cy.findByRole("button", { name: "Sign out" }).should("be.visible");
 }
 

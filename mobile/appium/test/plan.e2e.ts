@@ -1,6 +1,6 @@
 // The shared test plan (plan/test-plan.md) in Appium, against booking-mobile.
 import { expect } from "@wdio/globals";
-import { BUYER_KEY, button, byId, byText, freshApp, idGone, newEvent, openEvent, rivalBuys, signIn } from "./app.ts";
+import { BUYER_KEY, button, byId, byText, freshApp, idGone, keyButton, newEvent, openEvent, openKeyForm, rivalBuys, signIn } from "./app.ts";
 
 describe("plan", () => {
   beforeEach(freshApp);
@@ -12,15 +12,13 @@ describe("plan", () => {
   });
 
   it("S2 Sign-in errors", async () => {
-    await button("Sign in").click();
-    const field = await $('android=new UiSelector().resourceId("api-key-field")');
-    await field.waitForDisplayed();
-    await button("Sign in").click();
+    const field = await openKeyForm();
+    await (await keyButton()).click();
     await expect(byText("Enter an API key.")).toBeDisplayed();
     await field.click();
     await field.setValue("key-not-real");
     await driver.hideKeyboard().catch(() => undefined);
-    await button("Sign in").click();
+    await (await keyButton()).click();
     await expect(byText("That API key wasn't recognized.")).toBeDisplayed();
   });
 

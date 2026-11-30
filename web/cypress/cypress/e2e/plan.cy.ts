@@ -1,5 +1,5 @@
 // The shared test plan (plan/test-plan.md) in Cypress, against booking-web.
-import { BUYER_KEY, newEvent, rivalBuys, seat, signIn } from "../support/plan";
+import { BUYER_KEY, newEvent, openKeyForm, rivalBuys, seat, signIn } from "../support/plan";
 
 it("S1 Browse events", () => {
   cy.visit("/");
@@ -10,11 +10,11 @@ it("S1 Browse events", () => {
 });
 
 it("S2 Sign-in errors", () => {
-  cy.visit("/signin");
-  cy.findByRole("button", { name: "Sign in" }).click();
+  openKeyForm();
+  cy.findByRole("button", { name: "Sign in with the key" }).click();
   cy.findByRole("alert").should("have.text", "Enter an API key.");
   cy.findByLabelText("API key").type("key-not-real");
-  cy.findByRole("button", { name: "Sign in" }).click();
+  cy.findByRole("button", { name: "Sign in with the key" }).click();
   cy.findByRole("alert").should("have.text", "That API key wasn't recognized.");
 });
 

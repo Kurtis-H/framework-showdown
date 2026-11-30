@@ -3,19 +3,34 @@ name: S2 Sign-in errors
 ---
 - runFlow: common/open_app.yaml
 - tapOn: "Sign in"
-- extendedWaitUntil:
-    visible:
-      id: "api-key-field"
+# The key form sits below the email form, off screen on a phone. Maestro
+# matches text as a regular expression, so no parentheses here.
+- scrollUntilVisible:
+    element:
+      text: "Use an API key instead.*"
+    direction: DOWN
     timeout: 20000
-- tapOn:
-    text: "Sign in"
-    index: 1
+- tapOn: "Use an API key instead.*"
+- scrollUntilVisible:
+    element:
+      id: "api-key-field"
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Sign in with the key"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Sign in with the key"
 - assertVisible: "Enter an API key."
 - tapOn:
     id: "api-key-field"
 - inputText: "key-not-real"
 - hideKeyboard
-- tapOn:
-    text: "Sign in"
-    index: 1
+- scrollUntilVisible:
+    element:
+      text: "Sign in with the key"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Sign in with the key"
 - assertVisible: "That API key wasn't recognized."

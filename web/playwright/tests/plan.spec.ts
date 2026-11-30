@@ -4,10 +4,17 @@ import { BUYER_KEY, newEvent, rivalBuys } from "./api";
 
 const seat = (page: Page, label: string) => page.getByRole("button", { name: new RegExp(`^Seat ${label},`) });
 
-async function signIn(page: Page, key: string) {
+// booking-web signs people in by email and password; test tools use the API
+// key form behind "Use an API key instead".
+async function openKeyForm(page: Page) {
   await page.goto("/signin");
+  await page.getByText("Use an API key instead (for testers)").click();
+}
+
+async function signIn(page: Page, key: string) {
+  await openKeyForm(page);
   await page.getByLabel("API key").fill(key);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in with the key" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 }
 
@@ -20,11 +27,11 @@ test("S1 Browse events", async ({ page }) => {
 });
 
 test("S2 Sign-in errors", async ({ page }) => {
-  await page.goto("/signin");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await openKeyForm(page);
+  await page.getByRole("button", { name: "Sign in with the key" }).click();
   await expect(page.getByRole("alert")).toHaveText("Enter an API key.");
   await page.getByLabel("API key").fill("key-not-real");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in with the key" }).click();
   await expect(page.getByRole("alert")).toHaveText("That API key wasn't recognized.");
 });
 
