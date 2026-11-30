@@ -2,15 +2,28 @@
 appId: dev.kurtish.booking_mobile
 ---
 - tapOn: "Sign in"
-- tapOn: "Use an API key instead (for testers)"
-- extendedWaitUntil:
-    visible:
+# The key form sits below the email form, off screen on a phone. Maestro
+# matches text as a regular expression, so no parentheses here.
+- scrollUntilVisible:
+    element:
+      text: "Use an API key instead.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Use an API key instead.*"
+- scrollUntilVisible:
+    element:
       id: "api-key-field"
+    direction: DOWN
     timeout: 20000
 - tapOn:
     id: "api-key-field"
 - inputText: ${KEY}
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Sign in with the key"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Sign in with the key"
 - extendedWaitUntil:
     visible: "Sign out"

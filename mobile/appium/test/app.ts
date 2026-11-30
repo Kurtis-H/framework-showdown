@@ -20,7 +20,11 @@ export const button = (label: string) => $(`//android.widget.Button[@content-des
  * UiScrollable.scrollIntoView missed items further down a Flutter list.
  */
 export async function byId(id: string) {
-  const element = $(`android=new UiSelector().resourceId("${id}")`);
+  return scrolledTo($(`android=new UiSelector().resourceId("${id}")`));
+}
+
+/** Swipe the screen until `element` shows (at most 8 swipes), then return it. */
+export async function scrolledTo(element: ReturnType<typeof $>) {
   for (let swipe = 0; swipe < 8; swipe++) {
     if (await element.isDisplayed().catch(() => false)) return element;
     const { width, height } = await driver.getWindowSize();
@@ -69,11 +73,15 @@ export async function freshApp() {
  */
 export async function openKeyForm() {
   await button("Sign in").click();
-  await byText("Use an API key instead (for testers)").click();
-  const field = await $('android=new UiSelector().resourceId("api-key-field")');
+  // The option sits below the email form, off screen on a phone.
+  await (await scrolledTo(byText("Use an API key instead"))).click();
+  const field = await byId("api-key-field");
   await field.waitForDisplayed();
   return field;
 }
+
+/** The key form's submit button, scrolled into view. */
+export const keyButton = () => scrolledTo(button("Sign in with the key"));
 
 export async function signIn(key: string) {
   const field = await openKeyForm();
@@ -94,7 +102,7 @@ export async function signIn(key: string) {
     if (attempt === 2) break;
   }
   await driver.hideKeyboard().catch(() => undefined);
-  await button("Sign in with the key").click();
+  await (await keyButton()).click();
   try {
     await button("Sign out").waitForDisplayed();
   } catch (error) {
