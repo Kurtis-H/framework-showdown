@@ -63,10 +63,20 @@ export async function freshApp() {
   }
 }
 
-export async function signIn(key: string) {
+/**
+ * Open booking-mobile's sign-in screen and its API key form. People sign in by
+ * email and password; test tools use the key form behind "Use an API key instead".
+ */
+export async function openKeyForm() {
   await button("Sign in").click();
+  await byText("Use an API key instead (for testers)").click();
   const field = await $('android=new UiSelector().resourceId("api-key-field")');
   await field.waitForDisplayed();
+  return field;
+}
+
+export async function signIn(key: string) {
+  const field = await openKeyForm();
   await field.click();
   // Typing before Flutter has focused the field sometimes drops the text (seen
   // about 1 run in 15 on CI: the field stayed empty). Wait for focus, then
@@ -84,7 +94,7 @@ export async function signIn(key: string) {
     if (attempt === 2) break;
   }
   await driver.hideKeyboard().catch(() => undefined);
-  await button("Sign in").click();
+  await button("Sign in with the key").click();
   try {
     await button("Sign out").waitForDisplayed();
   } catch (error) {

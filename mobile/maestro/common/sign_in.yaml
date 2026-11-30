@@ -2,6 +2,7 @@
 appId: dev.kurtish.booking_mobile
 ---
 - tapOn: "Sign in"
+- tapOn: "Use an API key instead (for testers)"
 - extendedWaitUntil:
     visible:
       id: "api-key-field"
@@ -10,9 +11,7 @@ appId: dev.kurtish.booking_mobile
     id: "api-key-field"
 - inputText: ${KEY}
 - hideKeyboard
-- tapOn:
-    text: "Sign in"
-    index: 1
+- tapOn: "Sign in with the key"
 - extendedWaitUntil:
     visible: "Sign out"
     timeout: 20000

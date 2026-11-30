@@ -3,19 +3,16 @@ name: S2 Sign-in errors
 ---
 - runFlow: common/open_app.yaml
 - tapOn: "Sign in"
+- tapOn: "Use an API key instead (for testers)"
 - extendedWaitUntil:
     visible:
       id: "api-key-field"
     timeout: 20000
-- tapOn:
-    text: "Sign in"
-    index: 1
+- tapOn: "Sign in with the key"
 - assertVisible: "Enter an API key."
 - tapOn:
     id: "api-key-field"
 - inputText: "key-not-real"
 - hideKeyboard
-- tapOn:
-    text: "Sign in"
-    index: 1
+- tapOn: "Sign in with the key"
 - assertVisible: "That API key wasn't recognized."
