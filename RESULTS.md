@@ -2,14 +2,14 @@
 
 Measured in GitHub Actions on `ubuntu-latest` (4 cores). Each framework installs from scratch, then runs the whole [test plan](plan/test-plan.md) several times, reseeding the database before each run. Mobile suites run on an Android 14 emulator (API 34, x86_64, 4 cores, 4 GB).
 
-Source: [workflow run 45922842258](https://github.com/Kurtis-H/framework-showdown/actions/runs/45922842258), 10 runs per framework
+Source: [workflow run 46503889043](https://github.com/Kurtis-H/framework-showdown/actions/runs/46503889043), 10 runs per framework
 
 | Framework | Platform | Setup | Run (median) | Slowest run | Pass rate | All-green runs | Setup + one run | Test code (lines) |
 |---|---|---|---|---|---|---|---|---|
-| Playwright | Web | 31 s | 3 s | 5 s | 100% | 10 of 10 | 34 s | 97 |
-| Cypress | Web | 10 s | 6 s | 16 s | 100% | 10 of 10 | 17 s | 107 |
-| Appium | Android | 12 s | 48 s | 58 s | 100% | 10 of 10 | 61 s | 150 |
-| Maestro | Android | 13 s | 1.8 min | 1.9 min | 100% | 10 of 10 | 2.0 min | 178 |
+| Playwright | Web | 19 s | 4 s | 5 s | 100% | 10 of 10 | 23 s | 101 |
+| Cypress | Web | 13 s | 7 s | 24 s | 100% | 10 of 10 | 20 s | 111 |
+| Appium | Android | 9 s | 33 s | 48 s | 100% | 10 of 10 | 42 s | 196 |
+| Maestro | Android | 8 s | 4.9 min | 7.2 min | 100% | 10 of 10 | 5.0 min | 201 |
 
 ## Pass rate by scenario
 
