@@ -11,11 +11,9 @@ name: Emulator stability experiment
 #
 # Every plan run prints a "diag:" line (scripts/ci/diag-run.sh), and the
 # summary step tallies passes, skipped frames and lost devices per setup.
+# What it found on 4 December 2026 is in docs/emulator-stability.md.
 
 on:
-  # TEMPORARY: lets the first round run from its branch; removed before merging.
-  push:
-    branches: [emulator-experiment]
   workflow_dispatch:
     inputs:
       runs:
@@ -68,14 +66,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        framework: [appium]
+        framework: [appium, maestro]
         setup:
-          # Round 2: today's emulator setup, three runners each, to measure the
-          # test fixes. Round 1 (load, load-3-cores, load-2-cores) showed extra
-          # CPU load doesn't predict failures: see docs/emulator-stability.md.
-          - { name: baseline-a, cores: 4, load: 0 }
-          - { name: baseline-b, cores: 4, load: 0 }
-          - { name: baseline-c, cores: 4, load: 0 }
+          - { name: baseline, cores: 4, load: 0 }
+          - { name: load, cores: 4, load: 2 }
+          - { name: load-3-cores, cores: 3, load: 2 }
+          - { name: load-2-cores, cores: 2, load: 2 }
     services:
       postgres:
         image: postgres:16

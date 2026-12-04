@@ -43,6 +43,8 @@ From the latest [10 runs per framework](https://github.com/Kurtis-H/framework-sh
 
 A suite that always passes proves nothing. So CI also builds both apps with one planted bug (the order total counts only the first seat; switched on by `VITE_PLANTED_BUG` in [booking-web](https://github.com/Kurtis-H/booking-web/blob/main/src/lib/plantedBug.ts) and `PLANTED_BUG` in [booking-mobile](https://github.com/Kurtis-H/booking-mobile/blob/main/lib/logic/planted_bug.dart)). Each framework runs the plan against it once. **Exactly** S3, which checks the total, must fail: missing it, or failing other scenarios too, fails the job. Results are in [RESULTS.md](RESULTS.md).
 
+Why the Android jobs used to fail now and then, and the experiment that found out: [docs/emulator-stability.md](docs/emulator-stability.md).
+
 ### What it was like to write
 
 * **Playwright:** ran green the first time it ran, locally and in CI. Role-based locators matched the app's accessibility exactly.
