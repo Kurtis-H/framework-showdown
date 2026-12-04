@@ -3,11 +3,17 @@ appId: dev.kurtish.booking_mobile
 ---
 - tapOn: "Next"
 - assertVisible: "Page 2 of \\d+"
+# Bring the row to the middle of the screen and let the list stop before
+# tapping: a tap aimed at a row still coasting from the last swipe can land
+# between rows, and the event never opens (seen on CI, 4 Dec).
 - scrollUntilVisible:
     element:
       id: "event-${output.eventId}"
     direction: DOWN
     timeout: 20000
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: "event-${output.eventId}"
 - extendedWaitUntil:

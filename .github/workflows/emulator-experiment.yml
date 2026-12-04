@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 env:
-  RUNS: ${{ github.event.inputs.runs || '8' }}
+  RUNS: ${{ github.event.inputs.runs || '10' }}
   DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/booking
   API_URL: http://localhost:8000
   # Collect data, don't gate: every setup runs all its runs.
@@ -70,10 +70,12 @@ jobs:
       matrix:
         framework: [appium, maestro]
         setup:
-          - { name: baseline, cores: 4, load: 0 }
-          - { name: load, cores: 4, load: 2 }
-          - { name: load-3-cores, cores: 3, load: 2 }
-          - { name: load-2-cores, cores: 2, load: 2 }
+          # Round 2: today's emulator setup, three runners each, to measure the
+          # test fixes. Round 1 (load, load-3-cores, load-2-cores) showed extra
+          # CPU load doesn't predict failures: see docs/emulator-stability.md.
+          - { name: baseline-a, cores: 4, load: 0 }
+          - { name: baseline-b, cores: 4, load: 0 }
+          - { name: baseline-c, cores: 4, load: 0 }
     services:
       postgres:
         image: postgres:16
