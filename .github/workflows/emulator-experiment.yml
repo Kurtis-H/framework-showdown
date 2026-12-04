@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        framework: [appium, maestro]
+        framework: [appium]
         setup:
           # Round 2: today's emulator setup, three runners each, to measure the
           # test fixes. Round 1 (load, load-3-cores, load-2-cores) showed extra

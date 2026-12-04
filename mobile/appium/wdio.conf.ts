@@ -32,6 +32,21 @@ export const config: WebdriverIO.Config = {
   framework: "mocha",
   // Compared run for run with the other frameworks: no retries.
   mochaOpts: { timeout: 180_000, retries: 0 },
+  // When a scenario fails, record what the device showed at that moment: the
+  // app in front, its screen's labels, and a screenshot in results/. (After
+  // the run is too late: ending the session closes the app.)
+  afterTest: async (test, _context, { passed }) => {
+    if (passed) return;
+    const where = await Promise.all([
+      driver.getCurrentPackage().catch(() => "?"),
+      driver.getCurrentActivity().catch(() => "?"),
+    ]);
+    const source = await driver.getPageSource().catch(() => "");
+    const labels = [...source.matchAll(/(?:content-desc|text)="([^"]+)"/g)].map((m) => m[1]).slice(0, 25);
+    console.log(`diag: at failure of "${test.title}": app ${where.join("/")}, on screen: ${labels.join("|")}`);
+    const shot = resolve(dirname(junitFile), `failure-${test.title.split(" ")[0]}-${Date.now()}.png`);
+    await driver.saveScreenshot(shot).catch(() => undefined);
+  },
   reporters: [
     "spec",
     ["junit", { outputDir: dirname(junitFile), outputFileFormat: () => junitFile.split("/").pop()! }],
