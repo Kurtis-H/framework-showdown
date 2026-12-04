@@ -90,7 +90,7 @@ jobs:
       - name: Start the booking API (api-performance-lab)
         run: |
           pip install "git+https://github.com/Kurtis-H/api-performance-lab"
-          python -m app.seed --events 14 --seats 12 --users 60
+          python -m app.seed --events 14 --seats 12 --users 60 --demo-keys
           PYTHONUNBUFFERED=1 RATE_LIMIT_PER_MINUTE=0 nohup uvicorn app.main:app --port 8000 > api.log 2>&1 &
           for i in $(seq 1 60); do curl -sf "$API_URL/health" && exit 0; sleep 1; done
           cat api.log; exit 1
@@ -197,7 +197,7 @@ jobs:
       - name: Start the booking API (api-performance-lab)
         run: |
           pip install "git+https://github.com/Kurtis-H/api-performance-lab"
-          python -m app.seed --events 14 --seats 12 --users 60
+          python -m app.seed --events 14 --seats 12 --users 60 --demo-keys
           PYTHONUNBUFFERED=1 RATE_LIMIT_PER_MINUTE=0 nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 > api.log 2>&1 &
           for i in $(seq 1 60); do curl -sf "$API_URL/health" && exit 0; sleep 1; done
           cat api.log; exit 1

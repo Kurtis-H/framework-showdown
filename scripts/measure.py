@@ -27,7 +27,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 SCENARIOS = ["S1", "S2", "S3", "S4", "S5"]
-DEFAULT_SEED = "python -m app.seed --events 14 --seats 12 --users 60"
+DEFAULT_SEED = "python -m app.seed --events 14 --seats 12 --users 60 --demo-keys"
 SCENARIO_ID = re.compile(r"\bS([1-5])\b")
 
 
