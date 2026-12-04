@@ -1,0 +1,167 @@
+name: Emulator stability experiment
+
+# Runs the Android test plan under several emulator setups, so a change to the
+# setup is chosen on evidence rather than one lucky run. Manual only: it takes
+# about 40 minutes and a dozen runners.
+#
+#   baseline         today's setup: 4 emulator cores, nothing else running
+#   load             the same, with extra CPU load on the runner (stress-ng)
+#   load-3-cores     extra load, emulator on 3 cores
+#   load-2-cores     extra load, emulator on 2 cores
+#
+# Every plan run prints a "diag:" line (scripts/ci/diag-run.sh), and the
+# summary step tallies passes, skipped frames and lost devices per setup.
+# What it found on 4 December 2026 is in docs/emulator-stability.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Full runs of the test plan per setup and framework
+        default: "8"
+
+permissions:
+  contents: read
+
+env:
+  RUNS: ${{ github.event.inputs.runs || '10' }}
+  DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/booking
+  API_URL: http://localhost:8000
+  # Collect data, don't gate: every setup runs all its runs.
+  MIN_PASS_RATE: "0"
+
+jobs:
+  apk:
+    name: Build the Android app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Kurtis-H/booking-mobile
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: |
+          flutter build apk --profile --dart-define=API_URL=http://10.0.2.2:8000
+          cp build/app/outputs/flutter-apk/app-profile.apk app-profile.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk
+          path: app-profile.apk
+          retention-days: 3
+
+  android:
+    name: "${{ matrix.framework }}, ${{ matrix.setup.name }}"
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [appium, maestro]
+        setup:
+          - { name: baseline, cores: 4, load: 0 }
+          - { name: load, cores: 4, load: 2 }
+          - { name: load-3-cores, cores: 3, load: 2 }
+          - { name: load-2-cores, cores: 2, load: 2 }
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: booking
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      APK: ${{ github.workspace }}/app-profile.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Start the booking API (api-performance-lab)
+        run: |
+          pip install "git+https://github.com/Kurtis-H/api-performance-lab"
+          python -m app.seed --events 14 --seats 12 --users 60 --demo-keys
+          PYTHONUNBUFFERED=1 RATE_LIMIT_PER_MINUTE=0 nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf "$API_URL/health" && exit 0; sleep 1; done
+          cat api.log; exit 1
+      - run: bash scripts/ci/setup.sh ${{ matrix.framework }}
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Extra CPU load on the runner
+        if: matrix.setup.load > 0
+        run: |
+          sudo apt-get update -qq > /dev/null
+          sudo apt-get install -y -qq --no-install-recommends stress-ng > /dev/null
+          # Two workers at 70%: the kind of load the API, Postgres and a test
+          # tool's JVM add in bursts, held steady so setups compare fairly.
+          nohup stress-ng --cpu ${{ matrix.setup.load }} --cpu-load 70 --timeout 80m > /dev/null 2>&1 &
+      - name: Run the test plan ${{ env.RUNS }} times
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          profile: ${{ matrix.framework == 'maestro' && 'pixel_6' || '' }}
+          arch: x86_64
+          cores: ${{ matrix.setup.cores }}
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb install -r "$APK"
+            if [ "${{ matrix.framework }}" = maestro ]; then timeout 4m "$HOME/.maestro/bin/maestro" test mobile/maestro/common/warm_up.yaml || echo "warm-up didn't finish; carrying on"; fi
+            if [ "${{ matrix.framework }}" = appium ]; then (cd mobile/appium && timeout 4m npx wdio run wdio.conf.ts --spec test/warm_up.e2e.ts) || echo "warm-up didn't finish; carrying on"; fi
+            python scripts/measure.py run --framework ${{ matrix.framework }} --runs "$RUNS" -- bash "$GITHUB_WORKSPACE/scripts/ci/diag-run.sh" ${{ matrix.framework }} 2>&1 | tee plan.log
+      - name: Summary
+        if: always()
+        run: |
+          python3 - "${{ matrix.framework }}" "${{ matrix.setup.name }}" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import re, sys, statistics
+          fw, setup = sys.argv[1], sys.argv[2]
+          lines = [l for l in open("plan.log") if l.startswith("diag: framework=")]
+          rows = [dict(kv.split("=", 1) for kv in l.split()[1:]) for l in lines]
+          ok = sum(r["exit"] == "0" for r in rows)
+          skipped = [int(r["skipped_frames"]) for r in rows]
+          lost = sum(r["device"] != "device" for r in rows)
+          print(f"EXPERIMENT {fw} {setup}: {ok}/{len(rows)} runs passed, "
+                f"median skipped frames {statistics.median(skipped) if skipped else '?'}, "
+                f"max {max(skipped) if skipped else '?'}, devices lost {lost}, "
+                f"max load {max((float(r['max_load1']) for r in rows if r['max_load1'] != '?'), default='?')}")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: experiment-${{ matrix.framework }}-${{ matrix.setup.name }}
+          path: |
+            results/
+            plan.log
+            api.log
+            mobile/maestro/maestro-output/
+          retention-days: 7

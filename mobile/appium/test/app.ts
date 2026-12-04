@@ -26,7 +26,9 @@ export async function byId(id: string) {
 /** Swipe the screen until `element` shows (at most 8 swipes), then return it. */
 export async function scrolledTo(element: ReturnType<typeof $>) {
   for (let swipe = 0; swipe < 8; swipe++) {
-    if (await element.isDisplayed().catch(() => false)) return element;
+    // A short wait, not an instant look: on a busy emulator the screen can
+    // still be drawing, and swiping it then scrolls the wrong thing.
+    if (await element.waitForDisplayed({ timeout: 1_500 }).then(() => true, () => false)) return element;
     const { width, height } = await driver.getWindowSize();
     await driver.execute("mobile: scrollGesture", {
       left: Math.round(width * 0.1),
@@ -73,6 +75,9 @@ export async function freshApp() {
  */
 export async function openKeyForm() {
   await button("Sign in").click();
+  // Wait for the sign-in screen itself before scrolling it. Scrolling while the
+  // previous screen was still showing missed the option entirely (CI, 4 Dec).
+  await byText("Create an account").waitForDisplayed();
   // The option sits below the email form, off screen on a phone.
   await (await scrolledTo(byText("Use an API key instead"))).click();
   const field = await byId("api-key-field");
@@ -86,21 +91,13 @@ export const keyButton = () => scrolledTo(button("Sign in with the key"));
 export async function signIn(key: string) {
   const field = await openKeyForm();
   await field.click();
-  // Typing before Flutter has focused the field sometimes drops the text (seen
-  // about 1 run in 15 on CI: the field stayed empty). Wait for focus, then
-  // check the masked field shows one dot per character, and type again once if
-  // not. The retry is logged, so the run still records that it happened.
+  // Typing before Flutter has focused the field sometimes drops the text, so
+  // wait for focus first.
   await field.waitUntil(async () => (await field.getAttribute("focused")) === "true", {
     timeout: 10_000,
     timeoutMsg: "the API key field never took focus",
   });
-  for (let attempt = 1; ; attempt++) {
-    await field.setValue(key);
-    const typed = ((await field.getText()) ?? "").length;
-    if (typed === key.length) break;
-    console.log(`signIn: field shows ${typed} characters, expected ${key.length} (attempt ${attempt})`);
-    if (attempt === 2) break;
-  }
+  await typeInto(field, key);
   await driver.hideKeyboard().catch(() => undefined);
   await (await keyButton()).click();
   try {
@@ -109,6 +106,36 @@ export async function signIn(key: string) {
     console.log(`signIn: not signed in. On screen: ${await visibleLabels()}`);
     throw error;
   }
+}
+
+/** The masked field's length as Appium reads it (one dot per character). */
+const shown = async (field: Awaited<ReturnType<typeof byId>>) => ((await field.getText()) ?? "").length;
+
+/**
+ * Type `text` into a masked field and make sure it holds exactly that.
+ *
+ * The field's text can lag behind what was typed, so a check made straight
+ * after typing can read 0 and wrongly decide the text was lost. Typing again
+ * on top then doubled it (CI, 4 Dec: 20 characters for a 10-character key,
+ * so sign-in failed). Now each attempt starts from an empty field, and waits
+ * for the read-back to settle before judging it. Retries are logged, so the
+ * run still records that they happened.
+ */
+async function typeInto(field: Awaited<ReturnType<typeof byId>>, text: string) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await field.clearValue();
+    await field.waitUntil(async () => (await shown(field)) === 0, {
+      timeout: 5_000,
+      timeoutMsg: `the field didn't clear (shows ${await shown(field)} characters)`,
+    });
+    await field.addValue(text);
+    const settled = await field
+      .waitUntil(async () => (await shown(field)) === text.length, { timeout: 5_000 })
+      .then(() => true, () => false);
+    if (settled) return;
+    console.log(`signIn: field shows ${await shown(field)} characters, expected ${text.length} (attempt ${attempt})`);
+  }
+  throw new Error(`couldn't type ${text.length} characters into the field after 3 attempts`);
 }
 
 /** Every label and text on screen, for failure messages. */

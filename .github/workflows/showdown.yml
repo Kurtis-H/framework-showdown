@@ -231,13 +231,13 @@ jobs:
             # Untimed warm-up for both, so neither first run pays one-off driver setup.
             if [ "${{ matrix.framework }}" = maestro ]; then timeout 4m "$HOME/.maestro/bin/maestro" test mobile/maestro/common/warm_up.yaml || echo "warm-up didn't finish; carrying on"; fi
             if [ "${{ matrix.framework }}" = appium ]; then (cd mobile/appium && timeout 4m npx wdio run wdio.conf.ts --spec test/warm_up.e2e.ts) || echo "warm-up didn't finish; carrying on"; fi
-            python scripts/measure.py run --framework ${{ matrix.framework }} --runs "$RUNS" -- bash "$GITHUB_WORKSPACE/scripts/ci/run.sh" ${{ matrix.framework }}
+            python scripts/measure.py run --framework ${{ matrix.framework }} --runs "$RUNS" -- bash "$GITHUB_WORKSPACE/scripts/ci/diag-run.sh" ${{ matrix.framework }}
             # Catch check: swap in the bugged build, then exactly S3 must fail.
             # Uninstall first: Appium re-signs apps it installs, so the bugged
             # build can't be installed over its copy.
             adb uninstall dev.kurtish.booking_mobile || true
             adb install "$GITHUB_WORKSPACE/app-profile-bug-total.apk"
-            APK="$GITHUB_WORKSPACE/app-profile-bug-total.apk" python scripts/measure.py catch --framework ${{ matrix.framework }} --expect-fail S3 -- bash "$GITHUB_WORKSPACE/scripts/ci/run.sh" ${{ matrix.framework }}
+            APK="$GITHUB_WORKSPACE/app-profile-bug-total.apk" python scripts/measure.py catch --framework ${{ matrix.framework }} --expect-fail S3 -- bash "$GITHUB_WORKSPACE/scripts/ci/diag-run.sh" ${{ matrix.framework }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
