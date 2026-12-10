@@ -124,6 +124,30 @@ jobs:
             api.log
             web/playwright/test-results/
             web/cypress/cypress/screenshots/
+      - name: Showdown results for the dashboard
+        id: showdown
+        if: always()
+        env:
+          FW: ${{ matrix.framework }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, pathlib
+          fw = os.environ["FW"]
+          run, catch = (pathlib.Path(f"results/{fw}-{p}.json") for p in ("run", "catch"))
+          if run.exists():
+              d = json.loads(run.read_text())
+              print(f"runs={d['all_green_runs']} of {len(d['runs'])} runs all green, median {d['run_seconds_median']} s a run")
+          if catch.exists():
+              d = json.loads(catch.read_text())
+              print("catch=" + ("caught it (only S3 failed)" if d["caught"] else d["problem"]))
+          PY
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@6a1ab0046ad94806e493b26bade083f79aee2797 # main
+        with:
+          results: |
+            text Web, ${{ matrix.framework }}, test plan: ${{ steps.showdown.outputs.runs }}
+            text Web, ${{ matrix.framework }}, planted bug: ${{ steps.showdown.outputs.catch }}
 
   apk:
     name: Build the Android app
@@ -247,6 +271,30 @@ jobs:
             api.log
             mobile/appium/*.log
             mobile/maestro/maestro-output/
+      - name: Showdown results for the dashboard
+        id: showdown
+        if: always()
+        env:
+          FW: ${{ matrix.framework }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, pathlib
+          fw = os.environ["FW"]
+          run, catch = (pathlib.Path(f"results/{fw}-{p}.json") for p in ("run", "catch"))
+          if run.exists():
+              d = json.loads(run.read_text())
+              print(f"runs={d['all_green_runs']} of {len(d['runs'])} runs all green, median {d['run_seconds_median']} s a run")
+          if catch.exists():
+              d = json.loads(catch.read_text())
+              print("catch=" + ("caught it (only S3 failed)" if d["caught"] else d["problem"]))
+          PY
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@6a1ab0046ad94806e493b26bade083f79aee2797 # main
+        with:
+          results: |
+            text Android, ${{ matrix.framework }}, test plan: ${{ steps.showdown.outputs.runs }}
+            text Android, ${{ matrix.framework }}, planted bug: ${{ steps.showdown.outputs.catch }}
 
   report:
     name: Report
